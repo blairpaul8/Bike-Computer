@@ -292,43 +292,32 @@ These decisions are interdependent. The microcontroller determines which display
 \section{Design Concepts, Evaluation \& Selection}
 \label{sec:design-concepts}
 
-\begin{itemize}
-    \item Provide sketches of the onboard display and companion mobile application.
-    \item Describe the intended user workflows:
-    \begin{itemize}
-        \item Starting, recording, and ending a ride.
-        \item Connecting a heart rate monitor.
-        \item Viewing live ride statistics.
-        \item Transferring a completed ride to the mobile app.
-        \item Reviewing and uploading a ride to Strava.
-    \end{itemize}
-    \item Document target use scenarios.
-    \item Provide evidence that the proposed designs meet user requirements.
-    \item Develop an evaluation plan for the user experience.
-    \item Each student must independently write about a different major design decision and be clearly identified.
-    \item For each major design decision:
-    \begin{itemize}
-        \item Develop at least two reasonable alternatives.
-        \item Identify the requirements affected by each alternative.
-        \item Predict the performance of each alternative using quantitative metrics where possible.
-        \item Develop an evaluation plan including test cases, testing methods, and metrics.
-        \item Compare performance, cost, complexity, development time, and other constraints.
-        \item Document experiments, tradeoffs, and team discussions.
-        \item Select and justify the best alternative.
-    \end{itemize}
-    \item Potential design comparisons:
-    \begin{itemize}
-        \item ESP32 vs. alternative microcontrollers.
-        \item NEO-6M vs. alternative GPS modules.
-        \item LCD vs. OLED displays.
-        \item FreeRTOS vs. bare-metal scheduling.
-        \item BLE vs. Wi-Fi communication.
-        \item GPX vs. TCX ride data formats.
-        \item React Native vs. Flutter or native development.
-        \item Alternative battery and charging circuit designs.
-        \item Docker vs. native development environments.
-    \end{itemize}
-\end{itemize}
+The rider uses the system in two places: the bike computer while riding, and the companion app before or after a ride. Because the device is used with gloves, in sunlight or rain, and with only quick glances, it shows only what the rider needs in the moment and is controlled with four physical buttons: Start/Pause, Stop/Save (hold), Page, and Power/Menu. Reviewing rides and uploading to Strava are handled in the app. Figure~\ref{fig:main-screen} shows the main ride screen, with speed shown largest, four smaller tiles for distance, ride time, heart rate, and average speed, and a status bar for GPS, heart rate strap, recording, and battery.
+
+\begin{figure}[H]
+    \centering
+    \fbox{
+    \begin{tabular}{p{2.8cm}|p{2.8cm}}
+        \multicolumn{2}{l}{\small 9:42 \hfill GPS \quad HR \quad $\bullet$ REC \quad [Batt]} \\
+        \hline
+        \multicolumn{2}{c}{\small SPEED} \\
+        \multicolumn{2}{c}{\Huge\textbf{24.6}} \\
+        \multicolumn{2}{c}{\small km/h} \\
+        \hline
+        \centering\small DISTANCE & \centering\small RIDE TIME \tabularnewline
+        \centering\Large\textbf{12.4} \small km & \centering\Large\textbf{0:31:08} \tabularnewline
+        \hline
+        \centering\small HEART RATE & \centering\small AVG SPEED \tabularnewline
+        \centering\Large\textbf{142} \small bpm & \centering\Large\textbf{23.9} \small km/h \tabularnewline
+    \end{tabular}
+    }
+    \caption{Sketch of the main ride screen (mock values).}
+    \label{fig:main-screen}
+\end{figure}
+
+The main workflows are as follows. To ride, the user holds Power/Menu to turn the device on, waits for the GPS fix, presses Start/Pause to record and pause, and holds Stop/Save to save the ride to the SD card as a GPX/TCX file. A heart rate strap is paired once from the menu and reconnects automatically after that. During the ride, live statistics update on the main screen, and Page switches to other screens. After the ride, the app connects to the device over BLE, retrieves the ride, shows it in the ride history for review, and uploads it to Strava. If the app is unavailable, the file on the SD card can be uploaded manually.
+
+We designed for three scenarios: short commutes, where starting a ride quickly matters most; training rides, where speed and heart rate are checked often; and long rides of four or more hours, which test battery life, sunlight readability, and glove use. Our fall prototype already reads live GPS and heart rate data on the ESP32, showing that the values on the main screen are available. In the spring, we will evaluate the user experience with testers outside the team by measuring how quickly they can read the screen while riding (target: under 2 seconds), whether they can start, save, and upload a ride without help, and their ratings in a short survey.
 
 \subsection{Design Decisions -- Anthony Monteagudo}
 
@@ -373,6 +362,24 @@ With a shared container, everyone builds and tests with the same compiler, ESP-I
 \subsection{Design Decision -- Andy Benson}
 
 \subsection{Design Decision -- Eli Fisk}
+
+\subsubsection{Main Screen Layout}
+
+For the main ride screen, I selected a layout with speed shown large at the top and four smaller tiles below it for distance, ride time, heart rate, and average speed. I compared this against an equal grid of six to eight values and a user-configurable layout. An equal grid fits more data, but every value is the same size, so the rider has to search for speed while riding. A configurable layout is more flexible but would need a settings menu that is hard to use with only four buttons.
+
+On the 3.5-inch, 320$\times$480 display, my layout gives speed digits about 15~mm tall and tile digits about 6~mm tall, both above the roughly 5~mm needed to read at handlebar distance. Less important information is moved to other pages reached with the Page button. I will evaluate the layout by having testers glance at the screen while riding and read the values aloud, with a target of under 2 seconds.
+
+\subsubsection{Pushing Bitmaps to the Display}
+
+To send graphics to the display, I selected partial (dirty-region) updates, where each widget redraws only its own area when its value changes. A full framebuffer for a 320$\times$480 display needs about 300~KB of RAM, which does not fit on the ESP32 alongside the BLE stack and other tasks. Drawing directly to the screen uses almost no memory but causes visible flicker when old values are cleared and redrawn.
+
+Partial updates use two small buffers of about 20~KB total, avoid flicker, and skip values that did not change, which reduces SPI traffic and saves power. Each widget can also be its own class and be unit tested with a mock display driver. I will verify the choice by measuring free memory with all tasks running and timing screen updates.
+
+\subsubsection{Backend Hosting}
+
+To host the app's backend and PostgreSQL database, I selected a Raspberry Pi that I already own, made reachable through a Cloudflare Tunnel. Cloud hosting is reliable but would cost roughly \$5 to \$25 per month for a project with no sponsor. Having no backend would mean storing the Strava client secret inside the mobile app, where it could be extracted.
+
+The Raspberry Pi costs only a few dollars per year in electricity, keeps the Strava secret on the server, and the tunnel provides secure HTTPS access without opening ports on my home network. The main risk is downtime if my home power or internet goes out, but rides are saved on the device and phone first, so an outage only delays uploads. I will track uptime and response time over several weeks, and the backend can be moved to the cloud later if needed.
 
 \subsection{Design Decision -- Mack Hansen}
 
