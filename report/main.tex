@@ -47,13 +47,13 @@
 \section*{Executive Summary}
 \addcontentsline{toc}{section}{Executive Summary}
 
-\begin{itemize}
-    \item Summarize the problem with proprietary commercial bike computers.
-    \item Explain the purpose and objectives of our embedded bike computer.
-    \item Briefly describe the hardware, firmware, companion app, and development infrastructure.
-    \item Summarize major design decisions and expected deliverables.
-    \item Write this section last and keep it within one page.
-\end{itemize}
+    Commercial bike computers from popular manufacturers like Garmin and Wahoo are widely used devices. The issue is that these devices are often expensive, and their software is proprietary. Riders are limited to the sensors, screen layout, data, and integrations that the manufacturers choose to support. Additionally, the riders are unable to view and modify the source code, making there very little room for customization. A cyclist who wants to add a custom sensor, change the display, or control their own ride data has very little ability beyond buying a different product. This is the principle that we designed this project to address. 
+
+    This project addresses that gap by designing an open-source and low-cost embedded bike computer that provides the essential features of a commercial unit while keeping the hardware, firmware, and data fully accessible to developers or tinkerers. This device will calculate speed in real time, measure distance via a GPS sensor, connect to a standard Bluetooth Low Energy (BLE) heart rate strap, record rides in standard formats such as GPX and TCX, run on a rechargeable battery with USB-C charging, and be fully customizable for future adopters. Completed rides will also be transferred to a companion mobile application and be able to be uploaded to Strava. Additionally, the codebase is maintainable so that future developers can easily test, understand, and change the code to their liking. 
+
+    The system is composed of four main parts. The first is the hardware, which is a handlebar-mounted unit built around an ESP32 microcontroller. It is paired with an LCD screen, SD card storage, a LiPo battery, and three physical buttons for navigation within the software. The second is the firmware which is written in C++ using Espressif's ESP-IDF framework, which drives a custom user interface (UI) that shows speed, distance, heart rate, and other standard ride metrics. Third is the companion app which is built in React Native for IOS and Android with a PostgreSQL backend, and it retrieves rides over BLE and displays ride history. Finally, the development infrastructure includes a shared Docker container, a CMake build system, GoogleTest unit tests, a GitHub Actions continuous integration pipeline, and a Doxygen documentation system. 
+
+    At the end of the two-year project, the team will deliver a fully functioning bike computer that will be completely open source and maintainable into the future years. 
 
 \newpage
 \tableofcontents
@@ -375,6 +375,8 @@ With a shared container, everyone builds and tests with the same compiler, ESP-I
 \subsection{Design Decision -- Eli Fisk}
 
 \subsection{Design Decision -- Mack Hansen}
+\subsection{NimBLE vs. Bluedroid}
+The design decision that I made was to utilize the NimBLE framework for the BLE communication with the heart rate strap. When deciding on the framework to go with, the two major competitors were NimBLE and Bluedroid. Both frameworks would work great with this project but it came down to the minute specs that made me go with NimBLE over Bluedroid. The first major deciding factor for NimBLE is that it uses much less memory and RAM, allowing us to have more space and processing for later additions to this project. Additionally, NimBLE is a relatively small framework because it only supports Bluetooth Low Energy (BLE) as compared to Bluedroid, which supports Bluetooth Classic and BLE. Overall, NimBLE was chosen because it did not add bloat to our project and allowed for more room for display, GPS and logging.  
 
 
 \section{Deliverables}
