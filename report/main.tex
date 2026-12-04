@@ -1,0 +1,404 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+\title{senior design report}
+\author{Peter Hansen}
+\date{December 2026}
+
+
+\documentclass[12pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+
+    {\Huge\textbf{Embedded Bike Computer}\par}
+    \vspace{0.5cm}
+    {\LARGE Design Report\par}
+
+    \vspace{2cm}
+
+    {\large
+    Anthony Monteagudo\\
+    Paul Blair\\
+    Andy Benson\\
+    Eli Fisk\\
+    Mack Hansen\\
+    }
+
+    \vfill
+
+    University of Tennessee, Knoxville\\
+    COSC 401 -- Senior Design\\
+    Sponsor: Student self-directed, no sponsor\\
+    Date Submitted: 12/03/26
+
+\end{titlepage}
+
+\pagenumbering{roman}
+
+\section*{Executive Summary}
+\addcontentsline{toc}{section}{Executive Summary}
+
+\begin{itemize}
+    \item Summarize the problem with proprietary commercial bike computers.
+    \item Explain the purpose and objectives of our embedded bike computer.
+    \item Briefly describe the hardware, firmware, companion app, and development infrastructure.
+    \item Summarize major design decisions and expected deliverables.
+    \item Write this section last and keep it within one page.
+\end{itemize}
+
+\newpage
+\tableofcontents
+
+\newpage
+\listoffigures
+
+\newpage
+\listoftables
+
+\newpage
+\pagenumbering{arabic}
+
+\section{Problem Definition \& Background}
+
+Commercial bike computers are largely proprietary devices that limit users to the features and integrations provided by the manufacturer. This makes it difficult to add custom sensors, support alternative data formats, or integrate with other services. The goal of this project is to design and develop a customizable embedded bike computer that provides essential cycling features while maintaining an open and expandable software architecture.
+
+The primary users of this product are cyclists who want to track their performance during rides. The device must accurately measure speed, distance, and heart rate in real time and display this information on an onboard screen. Users should also be able to record their rides, transfer ride data to a companion mobile application, and upload completed activities to Strava.
+
+Since the device will be used outdoors and mounted on a bicycle, several environmental factors must be considered. These include exposure to sunlight, moisture, temperature changes, and vibrations from riding. The device must also be compact, lightweight, and capable of operating on a rechargeable battery for extended periods.
+
+Several technologies are necessary to achieve the project's objectives. GPS provides location data that can be used to calculate speed and distance. Bluetooth Low Energy (BLE) allows the device to communicate with external heart rate sensors and the companion mobile application while limiting power consumption. An embedded firmware architecture is also necessary to manage sensor data, display updates, wireless communication, and ride recording.
+
+Existing products from manufacturers such as Garmin and Wahoo provide many of these cycling features. Smartphones and GPS-enabled smartwatches can also perform similar functions. However, this project focuses on providing greater control over the hardware, firmware, data formats, and third-party integrations.
+
+Beyond the physical device, this project aims to establish a maintainable embedded software development workflow. This includes a shared development environment, automated testing, continuous integration, and code documentation. These practices will allow developers to maintain, test, and expand the system more easily.
+
+The project must also consider applicable engineering standards, including Bluetooth communication specifications, USB-C charging specifications, and rechargeable battery safety standards. Power consumption, data storage requirements, and communication reliability must be considered throughout the design process.
+
+
+\section{Requirement Specification}
+
+The project requirements were developed based on the core functions of a bike computer and the team's goal of creating a customizable and maintainable embedded system. Requirements are prioritized based on their importance to the functionality, reliability, and usability of the final product.
+
+The following requirements are listed in order of priority:
+
+\begin{enumerate}
+    \item \textbf{GPS Tracking:} The device must accurately calculate and display speed and distance in real time using GPS data. This is the primary function of the bike computer.
+
+    \item \textbf{Onboard Display:} The device must display ride statistics in a clear and readable format. The display should be visible in outdoor lighting conditions.
+
+    \item \textbf{Heart Rate Monitoring:} The device must connect to a standard Bluetooth Low Energy (BLE) heart rate monitor and display live heart rate data alongside other ride statistics.
+
+    \item \textbf{Ride Data Recording:} The device must record and store ride data in a standard file format, such as GPX or TCX. This allows ride data to be accessed and shared with other platforms.
+
+    \item \textbf{Power Management:} The device must operate using a rechargeable battery, support USB-C charging, and include a manual power switch and automatic idle shutoff.
+
+    \item \textbf{Mobile Application:} The companion application must support both iOS and Android and allow users to retrieve and review completed rides over BLE.
+
+    \item \textbf{Physical Design:} The device must be compact, lightweight, and securely mounted to bicycle handlebars. It should withstand normal outdoor riding conditions and vibrations.
+
+    \item \textbf{Firmware Maintainability:} The firmware must use a layered architecture that separates hardware interfaces, device drivers, and business logic. This will make the system easier to test, maintain, and expand.
+
+    \item \textbf{Development Infrastructure:} The project must include a shared development environment, automated testing, a consistent build system, continuous integration, and code documentation.
+
+    \item \textbf{Strava Integration:} The companion application should allow users to upload completed rides to Strava. This feature will be implemented if time permits.
+\end{enumerate}
+
+Quantitative targets will be established to measure how well the device meets these requirements. These targets will include GPS accuracy, display refresh rate, battery runtime, BLE connection range, and ride data transfer time. Each target will be selected based on expected cycling conditions and user needs.
+
+The project will also consider the following engineering standards:
+
+\begin{itemize}
+    \item \textbf{Bluetooth Low Energy:} Following Bluetooth specifications will help ensure compatibility with standard heart rate monitors and mobile devices. These specifications place constraints on wireless communication and data formatting.
+
+    \item \textbf{USB Type-C:} Following USB-C specifications will ensure compatibility with standard charging equipment and place constraints on the design of the charging circuitry.
+
+    \item \textbf{Battery Safety:} Applicable rechargeable battery safety standards will be considered to reduce the risks of overcharging, overheating, and excessive discharge.
+\end{itemize}
+
+These requirements will be reviewed and refined throughout the project based on prototype testing, team discussions, and user feedback.
+
+
+\section{Technical Approach}
+
+\begin{itemize}
+    \item Provide an overview of the project design space without prematurely selecting specific solutions.
+    \item Include a functional decomposition block diagram showing how the different parts of the system interact.
+    \item Describe the individual functional units:
+    \begin{itemize}
+        \item GPS data acquisition and processing.
+        \item Heart rate data acquisition.
+        \item Ride tracking and data logging.
+        \item Onboard display and user interaction.
+        \item Wireless communication.
+        \item Companion mobile application.
+        \item Third-party activity upload.
+        \item Power delivery and management.
+        \item Physical enclosure and handlebar mounting.
+        \item Development and testing infrastructure.
+    \end{itemize}
+    \item Identify the major design decisions that need to be made:
+    \begin{itemize}
+        \item Microcontroller selection.
+        \item GPS module selection.
+        \item Display selection.
+        \item Firmware architecture.
+        \item Task scheduling.
+        \item Wireless communication protocol.
+        \item Ride data storage and file formats.
+        \item Mobile application framework.
+        \item Battery and charging circuitry.
+        \item Enclosure design.
+        \item Development and testing infrastructure.
+    \end{itemize}
+    \item Identify which requirements are affected by each design decision.
+    \item Discuss the decisions that need to be made rather than the selected solutions.
+\end{itemize}
+
+
+\section{Design Concepts, Evaluation \& Selection}
+
+\begin{itemize}
+    \item Provide sketches of the onboard display and companion mobile application.
+    \item Describe the intended user workflows:
+    \begin{itemize}
+        \item Starting, recording, and ending a ride.
+        \item Connecting a heart rate monitor.
+        \item Viewing live ride statistics.
+        \item Transferring a completed ride to the mobile app.
+        \item Reviewing and uploading a ride to Strava.
+    \end{itemize}
+    \item Document target use scenarios.
+    \item Provide evidence that the proposed designs meet user requirements.
+    \item Develop an evaluation plan for the user experience.
+    \item Each student must independently write about a different major design decision and be clearly identified.
+    \item For each major design decision:
+    \begin{itemize}
+        \item Develop at least two reasonable alternatives.
+        \item Identify the requirements affected by each alternative.
+        \item Predict the performance of each alternative using quantitative metrics where possible.
+        \item Develop an evaluation plan including test cases, testing methods, and metrics.
+        \item Compare performance, cost, complexity, development time, and other constraints.
+        \item Document experiments, tradeoffs, and team discussions.
+        \item Select and justify the best alternative.
+    \end{itemize}
+    \item Potential design comparisons:
+    \begin{itemize}
+        \item ESP32 vs. alternative microcontrollers.
+        \item NEO-6M vs. alternative GPS modules.
+        \item LCD vs. OLED displays.
+        \item FreeRTOS vs. bare-metal scheduling.
+        \item BLE vs. Wi-Fi communication.
+        \item GPX vs. TCX ride data formats.
+        \item React Native vs. Flutter or native development.
+        \item Alternative battery and charging circuit designs.
+        \item Docker vs. native development environments.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Design Decisions -- Anthony Monteagudo}
+
+\subsubsection{Physical Buttons vs. Touchscreen}
+
+Although the team purchased a touchscreen display, I proposed using physical buttons as the primary method of interaction. A touchscreen provides a flexible interface but can be difficult to operate while wearing gloves or riding in wet conditions. Physical buttons provide tactile feedback and allow users to interact with the device more easily while riding.
+
+I recommended physical buttons because reliability and ease of use are more important than the additional functionality provided by a touchscreen. The touchscreen display can still be used to present ride statistics.
+
+\subsubsection{Backend Architecture}
+
+For the mobile application's backend, I selected Clean Architecture over a traditional tightly coupled architecture. A tightly coupled architecture may be simpler to develop initially, but it can become difficult to maintain as additional features are introduced.
+
+Clean Architecture separates business logic, data access, and external services. This allows components such as BLE communication, database operations, and Strava integration to be developed and tested independently. Although this requires more initial setup, it improves maintainability, testability, and future expansion.
+
+\subsubsection{Database Design}
+
+For the application's database, I selected PostgreSQL over alternatives such as SQLite and MongoDB. While SQLite is lightweight and easy to set up, it is better suited for local storage. MongoDB provides flexible data storage but does not enforce relational structures in the same way as PostgreSQL.
+
+PostgreSQL was selected because it supports structured data, relationships between users and recorded rides, and reliable data management. It also provides scalability if the application expands to support more users and features. Although PostgreSQL requires more initial setup than SQLite, its reliability, data integrity, and maintainability make it a suitable choice for the project.
+
+\subsection{Design Decision -- Paul Blair}
+
+\subsection{Design Decision -- Andy Benson}
+
+\subsection{Design Decision -- Eli Fisk}
+
+\subsection{Design Decision -- Mack Hansen}
+
+
+\section{Deliverables}
+
+At the conclusion of the two-semester project, the team plans to deliver a functional embedded bike computer, a companion mobile application, and the supporting development infrastructure. The following deliverables will demonstrate that the project meets its requirements:
+
+\begin{enumerate}
+    \item \textbf{Embedded Bike Computer:} A functional, battery-powered device that displays real-time speed, distance, and heart rate, records ride data, and uses physical buttons for user interaction.
+
+    \item \textbf{Companion Mobile Application:} A React Native application for iOS and Android that retrieves ride data over BLE and allows users to view their ride history. Strava integration will be included if time permits.
+
+    \item \textbf{Development Infrastructure:} A shared Docker development environment, CMake build system, GoogleTest unit tests, and a GitHub Actions continuous integration pipeline.
+
+    \item \textbf{Technical Documentation:} Doxygen-generated firmware documentation and written documentation covering system architecture, hardware selections, database design, and major design decisions.
+
+    \item \textbf{Test Plans and Results:} Documented testing of GPS accuracy, BLE connectivity, ride data storage, battery performance, and user interaction.
+
+    \item \textbf{Final Demonstration:} A live demonstration of the completed bike computer and companion mobile application, showing the system's core functionality.
+\end{enumerate}
+
+
+\section{Project Management}
+
+\begin{itemize}
+    \item Provide a brief introduction to the proposed project timeline.
+    \item Include a table of project-specific milestones and course deadlines.
+    \item Identify responsible team members and expected completion dates.
+    \item Potential milestones:
+    \begin{itemize}
+        \item Hardware selection and initial prototyping.
+        \item Docker development environment and CI setup.
+        \item GPS driver and data processing.
+        \item Speed and distance display.
+        \item BLE heart rate integration.
+        \item GPX/TCX ride data logging.
+        \item Custom BLE service development.
+        \item Mobile application ride synchronization.
+        \item Strava authentication and upload, if included.
+        \item Battery and charging circuitry.
+        \item Enclosure design and manufacturing.
+        \item System integration and testing.
+        \item Final documentation and demonstration.
+    \end{itemize}
+    \item Update the timeline as the project progresses.
+\end{itemize}
+
+
+\section{Budget}
+
+The project budget consists primarily of hardware components, prototyping materials, and engineering time. Since the project is student self-directed and has no external sponsor, the team aims to minimize expenses while meeting the project requirements.
+
+Most of the software tools used in this project, including Docker, CMake, GoogleTest, GitHub Actions, React Native, and Doxygen, are available at no cost for the intended use. This allows the majority of the budget to be allocated toward hardware development.
+
+Table \ref{tab:budget} outlines the estimated hardware expenses for the project.
+
+\begin{table}[H]
+    \centering
+    \caption{Estimated Project Expenses}
+    \label{tab:budget}
+    \begin{tabularx}{\textwidth}{Xrrr}
+        \toprule
+        Component & Quantity & Unit Cost & Total Cost \\
+        \midrule
+        ESP32 WROOM-32 & 1 & \$10.00 & \$10.00 \\
+        NEO-6M GPS Module & 1 & \$15.00 & \$15.00 \\
+        Display & 1 & \$25.00 & \$25.00 \\
+        SD Card and Module & 1 & \$10.00 & \$10.00 \\
+        Heart Rate Monitor & 1 & \$40.00 & \$40.00 \\
+        Rechargeable LiPo Battery & 1 & \$15.00 & \$15.00 \\
+        USB-C Charging Circuit & 1 & \$10.00 & \$10.00 \\
+        Enclosure and Handlebar Mount & 1 & \$20.00 & \$20.00 \\
+        Miscellaneous Components & -- & -- & \$15.00 \\
+        \midrule
+        \textbf{Total} & & & \textbf{\$160.00} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Engineering time is another major part of the project budget. The team will dedicate time to hardware development, firmware implementation, mobile application development, testing, and documentation. Table \ref{tab:hours} provides an estimate of the total human-hours required for each major project milestone.
+
+\begin{table}[H]
+    \centering
+    \caption{Estimated Engineering Human-Hours}
+    \label{tab:hours}
+    \begin{tabularx}{\textwidth}{Xrr}
+        \toprule
+        Project Milestone & Estimated Hours & Actual Hours \\
+        \midrule
+        Hardware Research and Selection & 20 & -- \\
+        Development Environment and CI Setup & 25 & -- \\
+        GPS Tracking and Display & 40 & -- \\
+        Heart Rate Monitoring and Ride Logging & 35 & -- \\
+        BLE Communication & 40 & -- \\
+        Mobile Application Development & 50 & -- \\
+        Strava Integration & 20 & -- \\
+        Power Management and Enclosure & 40 & -- \\
+        System Integration and Testing & 40 & -- \\
+        Documentation and Final Demonstration & 30 & -- \\
+        \midrule
+        \textbf{Total} & \textbf{340} & -- \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+The budget will be updated throughout the project as components are purchased and design decisions are finalized. Actual expenses and human-hours will also be recorded to compare against the initial estimates.
+
+
+\newpage
+
+\phantomsection
+\addcontentsline{toc}{section}{References}
+
+\begin{thebibliography}{99}
+
+\bibitem{esp32}
+Espressif Systems, ``ESP32 Technical Documentation.''
+[Add specific document and URL.]
+
+\bibitem{gps}
+u-blox, ``NEO-6 GPS Module Datasheet.''
+[Add specific document and URL.]
+
+\bibitem{bluetooth}
+Bluetooth SIG, ``Bluetooth Specifications.''
+[Add specific specification and URL.]
+
+\bibitem{freertos}
+FreeRTOS, ``FreeRTOS Documentation.''
+[Add URL.]
+
+\bibitem{reactnative}
+React Native, ``React Native Documentation.''
+[Add URL.]
+
+\bibitem{strava}
+Strava, ``Strava API Documentation.''
+[Add URL.]
+
+\end{thebibliography}
+
+\begin{itemize}
+    \item Add relevant technical papers and patent literature.
+    \item Add existing commercial bike computer documentation.
+    \item Add component datasheets.
+    \item Add applicable engineering standards.
+    \item Add software and development tool documentation.
+    \item Format all references using IEEE style.
+\end{itemize}
+
+
+\newpage
+\appendix
+
+\section{[Appendix Title]}
+
+\begin{itemize}
+    \item Include supplementary information that does not fit within the main report.
+    \item Potential appendix material:
+    \begin{itemize}
+        \item Hardware schematics.
+        \item Engineering calculations.
+        \item Detailed test procedures and results.
+        \item Component datasheets.
+        \item Supplementary software architecture diagrams.
+    \end{itemize}
+    \item Appendices should be lettered A--Z and appear in the order they are referenced in the report.
+\end{itemize}
+
+\end{document}
