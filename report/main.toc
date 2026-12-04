@@ -15,11 +15,16 @@
 \contentsline {subsubsection}{\numberline {4.2.1}FreeRTOS Tasks vs. a Bare-Metal Super Loop}{8}{subsubsection.4.2.1}%
 \contentsline {subsubsection}{\numberline {4.2.2}Interfaces and Dependency Injection for Unit Testing}{8}{subsubsection.4.2.2}%
 \contentsline {subsubsection}{\numberline {4.2.3}Shared Docker Development Containers vs. Native Environments}{8}{subsubsection.4.2.3}%
-\contentsline {subsection}{\numberline {4.3}Design Decision -- Andy Benson}{9}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.3}Design Decisions -- Andy Benson}{9}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Mobile Application Backend}{9}{subsubsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}GPS Data Parsing}{9}{subsubsection.4.3.2}%
 \contentsline {subsection}{\numberline {4.4}Design Decision -- Eli Fisk}{9}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}Design Decision -- Mack Hansen}{9}{subsection.4.5}%
-\contentsline {section}{\numberline {5}Deliverables}{9}{section.5}%
-\contentsline {section}{\numberline {6}Project Management}{10}{section.6}%
-\contentsline {section}{\numberline {7}Budget}{10}{section.7}%
-\contentsline {section}{References}{12}{section*.5}%
-\contentsline {section}{\numberline {A}[Appendix Title]}{13}{appendix.A}%
+\contentsline {subsubsection}{\numberline {4.4.1}Main Screen Layout}{9}{subsubsection.4.4.1}%
+\contentsline {subsubsection}{\numberline {4.4.2}Pushing Bitmaps to the Display}{9}{subsubsection.4.4.2}%
+\contentsline {subsubsection}{\numberline {4.4.3}Backend Hosting}{10}{subsubsection.4.4.3}%
+\contentsline {subsection}{\numberline {4.5}Design Decision -- Mack Hansen}{10}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}NimBLE vs. Bluedroid}{10}{subsection.4.6}%
+\contentsline {section}{\numberline {5}Deliverables}{10}{section.5}%
+\contentsline {section}{\numberline {6}Project Management}{11}{section.6}%
+\contentsline {section}{\numberline {7}Budget}{12}{section.7}%
+\contentsline {section}{References}{14}{section*.5}%
