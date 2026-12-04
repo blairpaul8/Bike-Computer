@@ -402,7 +402,8 @@ To host the app's backend and PostgreSQL database, I selected a Raspberry Pi tha
 The Raspberry Pi costs only a few dollars per year in electricity, keeps the Strava secret on the server, and the tunnel provides secure HTTPS access without opening ports on my home network. The main risk is downtime if my home power or internet goes out, but rides are saved on the device and phone first, so an outage only delays uploads. I will track uptime and response time over several weeks, and the backend can be moved to the cloud later if needed.
 
 \subsection{Design Decision -- Mack Hansen}
-\subsection{NimBLE vs. Bluedroid}
+
+\subsubsection{NimBLE vs. Bluedroid}
 The design decision that I made was to utilize the NimBLE framework for the BLE communication with the heart rate strap. When deciding on the framework to go with, the two major competitors were NimBLE and Bluedroid. Both frameworks would work great with this project but it came down to the minute specs that made me go with NimBLE over Bluedroid. The first major deciding factor for NimBLE is that it uses much less memory and RAM, allowing us to have more space and processing for later additions to this project. Additionally, NimBLE is a relatively small framework because it only supports Bluetooth Low Energy (BLE) as compared to Bluedroid, which supports Bluetooth Classic and BLE. Overall, NimBLE was chosen because it did not add bloat to our project and allowed for more room for display, GPS and logging.  
 
 
