@@ -53,7 +53,7 @@
 
     This project addresses that gap by designing an open-source and low-cost embedded bike computer that provides the essential features of a commercial unit while keeping the hardware, firmware, and data fully accessible to developers or tinkerers. This device will calculate speed in real time, measure distance via a GPS sensor, connect to a standard Bluetooth Low Energy (BLE) heart rate strap, record rides in standard formats such as GPX and TCX, run on a rechargeable battery with USB-C charging, and be fully customizable for future adopters. Completed rides will also be transferred to a companion mobile application and be able to be uploaded to Strava. Additionally, the codebase is maintainable so that future developers can easily test, understand, and change the code to their liking. 
 
-    The system is composed of four main parts. The first is the hardware, which is a handlebar-mounted unit built around an ESP32 microcontroller. It is paired with an LCD screen, SD card storage, a LiPo battery, and three physical buttons for navigation within the software. The second is the firmware which is written in C++ using Espressif's ESP-IDF framework, which drives a custom user interface (UI) that shows speed, distance, heart rate, and other standard ride metrics. Third is the companion app which is built in React Native for IOS and Android with a PostgreSQL backend, and it retrieves rides over BLE and displays ride history. Finally, the development infrastructure includes a shared Docker container, a CMake build system, GoogleTest unit tests, a GitHub Actions continuous integration pipeline, and a Doxygen documentation system. 
+    The system is composed of four main parts. The first is the hardware, which is a handlebar-mounted unit built around an ESP32 microcontroller. It is paired with an LCD screen, SD card storage, a LiPo battery, and four physical buttons for navigation within the software. The second is the firmware which is written in C++ using Espressif's ESP-IDF framework, which drives a custom user interface (UI) that shows speed, distance, heart rate, and other standard ride metrics. Third is the companion app which is built in React Native for IOS and Android with a PostgreSQL backend, and it retrieves rides over BLE and displays ride history. Finally, the development infrastructure includes a shared Docker container, a CMake build system, GoogleTest unit tests, a GitHub Actions continuous integration pipeline, and a Doxygen documentation system. 
 
     At the end of the two-year project, the team will deliver a fully functioning bike computer that will be completely open source and maintainable into the future years. 
 
@@ -529,22 +529,15 @@ The budget will be updated throughout the project as components are purchased an
 
 \begin{thebibliography}{99}
 
+\bibitem{bluetooth}
+Espressif Systems, ``ESP-IDF Bluetooth Examples (NimBLE),'' GitHub repository. 
+[Online]. Available: 
+\url{https://github.com/espressif/esp-idf/tree/master/examples/bluetooth} (accessed Dec. 4, 2026).
+
 \bibitem{esp32}
 Espressif Systems, ``ESP-IDF Programming Guide: API Reference (ESP32),'' 
 Espressif Systems, Shanghai, China. [Online]. Available: 
 \url{https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/index.html} 
-(accessed Dec. 4, 2026).
-
-\bibitem{gps}
-u-blox AG, ``NEO-6 u-blox 6 GPS Modules Data Sheet,'' Doc. GPS.G6-HW-09005, 
-Thalwil, Switzerland. [Online]. Available: 
-\url{https://content.u-blox.com/sites/default/files/products/documents/NEO-6_DataSheet_%28GPS.G6-HW-09005%29.pdf} 
-(accessed Dec. 4, 2026).
-
-\bibitem{bluetooth}
-Espressif Systems, ``ESP-IDF Bluetooth Examples (NimBLE),'' GitHub repository. 
-[Online]. Available: 
-\url{https://github.com/espressif/esp-idf/tree/master/examples/bluetooth} 
 (accessed Dec. 4, 2026).
 
 \bibitem{freertos}
@@ -552,25 +545,21 @@ Espressif Systems, ``ESP-IDF Bluetooth Examples (NimBLE),'' GitHub repository.
 \url{https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/system/freertos_idf.html} 
 (accessed Dec. 04, 2026).
 
+\bibitem{C++ Design}
+Klaus Iglberger, C++ Software Design. “O’Reilly Media, Inc.,” 2022. Accessed: Dec. 04, 2026. [Online]. 
+Available: https://books.google.com/books?id=ovSKEAAAQBAJ
+
 \bibitem{reactnative}
 React Native, “Introduction · React Native,” reactnative.dev. 
 \url{https://reactnative.dev/docs/getting-started}
 (accessed Dec. 04, 2026).
 
-\bibitem{C++ Design}
-Klaus Iglberger, C++ Software Design. “O’Reilly Media, Inc.,” 2022. Accessed: Dec. 04, 2026. [Online]. 
-Available: https://books.google.com/books?id=ovSKEAAAQBAJ
+\bibitem{gps}
+u-blox AG, ``NEO-6 u-blox 6 GPS Modules Data Sheet,'' Doc. GPS.G6-HW-09005, 
+Thalwil, Switzerland. [Online]. Available: 
+\url{https://content.u-blox.com/sites/default/files/products/documents/NEO-6_DataSheet_%28GPS.G6-HW-09005%29.pdf} 
+(accessed Dec. 4, 2026).
 
 \end{thebibliography}
-
-\begin{itemize}
-    \item Add relevant technical papers and patent literature.
-    \item Add existing commercial bike computer documentation.
-    \item Add component datasheets.
-    \item Add applicable engineering standards.
-    \item Add software and development tool documentation.
-    \item Format all references using IEEE style.
-\end{itemize}
-
 
 \end{document}
