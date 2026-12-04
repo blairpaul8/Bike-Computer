@@ -1,15 +1,28 @@
 idf_component_register(
     SRCS
+        # Entry Point
         "bike-computer.c"
-        "Bluetooth/blue.c"
-        "drivers/ble/BLE.cpp"
-        "gps/GpsTask.cpp"
+
+        # Drivers
         "drivers/uart/Uart.cpp"
-        "display/DisplayTask.cpp"
         "drivers/spi/Spi.cpp"
-        "display/St7796Display.cpp"
-        "HeartRate/HeartRateMonitor.cpp"
+        "drivers/ble/BLE.cpp"
+
+        # GPS
+        "gps/GpsTask.cpp"
+        "gps/Gps.cpp"
+
+        #HeartRate
         "HeartRate/HeartRateTask.cpp"
+        "HeartRate/HeartRateMonitor.cpp"
+        "HeartRate/HeartRateServer.cpp"
+
+        # Display/UI
+        "display/DisplayTask.cpp"
+        "display/St7796Display.cpp"
+        "UI/Canvas.cpp"
+        "UI/Renderer.cpp"
+
     INCLUDE_DIRS
         "."
 )
