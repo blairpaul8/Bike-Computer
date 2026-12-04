@@ -9,7 +9,7 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,fit}
-\usepackage{longtable,array}
+\usepackage{longtable,booktabs,array}
 
 % Cross-reference to a numbered requirement in Section 2
 \newcommand{\req}[1]{R\ref{req:#1}}
@@ -352,6 +352,24 @@ For the application's database, I selected PostgreSQL over alternatives such as 
 PostgreSQL was selected because it supports structured data, relationships between users and recorded rides, and reliable data management. It also provides scalability if the application expands to support more users and features. Although PostgreSQL requires more initial setup than SQLite, its reliability, data integrity, and maintainability make it a suitable choice for the project.
 
 \subsection{Design Decisions -- Paul Blair}
+
+\subsubsection{FreeRTOS Tasks vs. a Bare-Metal Super Loop}
+
+I proposed structuring the firmware around FreeRTOS tasks instead of a single bare-metal loop that polls each sensor in turn. A super loop is simple and has very little overhead, but GPS parsing, display updates, BLE communication, and ride logging all run on different timing. A slow operation such as redrawing the screen or writing to storage would delay everything else and risk dropped sensor samples.
+
+I chose FreeRTOS because it lets each responsibility run as its own task with its own priority, and the scheduler prevents a slow task from blocking a time-sensitive one. Tasks communicate through message queues using a client/server pattern, such as a GPS task serving position data to the tasks that consume it. A shared templated base class handles the FreeRTOS lifecycle of creating, running, and deleting a task, so each new task only has to supply its run loop. An initialization phase allocates memory and constructs objects before the run loop starts, so the device avoids dynamic allocation while it is running. This approach adds complexity and uses memory for each task's stack, and shared resources must be handled carefully. I judged those costs worthwhile for a system that must read sensors, update a display, and communicate wirelessly at the same time.
+
+\subsubsection{Interfaces and Dependency Injection for Unit Testing}
+
+For the C++ design, I advocated abstract interfaces with dependency injection over classes that call hardware and RTOS functions directly. Direct calls are quicker to write, but they tie the application logic to the hardware, so the only way to test it is to flash a board. That is slow and difficult to automate.
+
+With interfaces, a class receives its dependencies, such as a sensor or the wrapper around a FreeRTOS queue, through its constructor. In a test, those dependencies can be replaced with mocks, which allows GoogleTest unit tests to run on a development machine and in continuous integration without any hardware. Since RTOS-specific code is difficult to unit test, tasks are kept thin and the domain logic lives in separate classes behind interfaces. This design also matches the layered architecture required by the firmware maintainability requirement. The tradeoffs are additional classes and a small runtime cost from virtual function calls, which I accepted in exchange for code that can be tested early and changed safely.
+
+\subsubsection{Shared Docker Development Containers vs. Native Environments}
+
+I drove the decision to use shared Docker development containers rather than having each team member install the toolchain natively. A native setup gives developers flexibility, but different machines end up with different compiler, ESP-IDF, and build tool versions. That leads to problems where code builds for one person and fails for another, and it costs time every time a new person joins.
+
+With a shared container, everyone builds and tests with the same compiler, ESP-IDF version, CMake configuration, and GoogleTest setup, and a new team member can start working after pulling a single image. The same image can also be used by the continuous integration pipeline, so local and automated results match. The tradeoffs are the effort to set up the container and the extra configuration needed to flash and debug hardware from inside it. I accepted those costs because a consistent, reproducible environment benefits every member of a five-person team.
 
 \subsubsection{FreeRTOS Tasks vs. a Bare-Metal Super Loop}
 
