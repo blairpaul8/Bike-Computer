@@ -1,3 +1,4 @@
+
 \documentclass[12pt,letterpaper]{article}
 
 \usepackage[margin=1in]{geometry}
@@ -47,13 +48,13 @@
 \section*{Executive Summary}
 \addcontentsline{toc}{section}{Executive Summary}
 
-\begin{itemize}
-    \item Summarize the problem with proprietary commercial bike computers.
-    \item Explain the purpose and objectives of our embedded bike computer.
-    \item Briefly describe the hardware, firmware, companion app, and development infrastructure.
-    \item Summarize major design decisions and expected deliverables.
-    \item Write this section last and keep it within one page.
-\end{itemize}
+    Commercial bike computers from popular manufacturers like Garmin and Wahoo are widely used devices. The issue is that these devices are often expensive, and their software is proprietary. Riders are limited to the sensors, screen layout, data, and integrations that the manufacturers choose to support. Additionally, the riders are unable to view and modify the source code, making there very little room for customization. A cyclist who wants to add a custom sensor, change the display, or control their own ride data has very little ability beyond buying a different product. This is the principle that we designed this project to address. 
+
+    This project addresses that gap by designing an open-source and low-cost embedded bike computer that provides the essential features of a commercial unit while keeping the hardware, firmware, and data fully accessible to developers or tinkerers. This device will calculate speed in real time, measure distance via a GPS sensor, connect to a standard Bluetooth Low Energy (BLE) heart rate strap, record rides in standard formats such as GPX and TCX, run on a rechargeable battery with USB-C charging, and be fully customizable for future adopters. Completed rides will also be transferred to a companion mobile application and be able to be uploaded to Strava. Additionally, the codebase is maintainable so that future developers can easily test, understand, and change the code to their liking. 
+
+    The system is composed of four main parts. The first is the hardware, which is a handlebar-mounted unit built around an ESP32 microcontroller. It is paired with an LCD screen, SD card storage, a LiPo battery, and three physical buttons for navigation within the software. The second is the firmware which is written in C++ using Espressif's ESP-IDF framework, which drives a custom user interface (UI) that shows speed, distance, heart rate, and other standard ride metrics. Third is the companion app which is built in React Native for IOS and Android with a PostgreSQL backend, and it retrieves rides over BLE and displays ride history. Finally, the development infrastructure includes a shared Docker container, a CMake build system, GoogleTest unit tests, a GitHub Actions continuous integration pipeline, and a Doxygen documentation system. 
+
+    At the end of the two-year project, the team will deliver a fully functioning bike computer that will be completely open source and maintainable into the future years. 
 
 \newpage
 \tableofcontents
@@ -359,7 +360,49 @@ I drove the decision to use shared Docker development containers rather than hav
 
 With a shared container, everyone builds and tests with the same compiler, ESP-IDF version, CMake configuration, and GoogleTest setup, and a new team member can start working after pulling a single image. The same image can also be used by the continuous integration pipeline, so local and automated results match. The tradeoffs are the effort to set up the container and the extra configuration needed to flash and debug hardware from inside it. I accepted those costs because a consistent, reproducible environment benefits every member of a five-person team.
 
-\subsection{Design Decision -- Andy Benson}
+\subsubsection{FreeRTOS Tasks vs. a Bare-Metal Super Loop}
+
+I proposed structuring the firmware around FreeRTOS tasks instead of a single bare-metal loop that polls each sensor in turn. A super loop is simple and has very little overhead, but GPS parsing, display updates, BLE communication, and ride logging all run on different timing. A slow operation such as redrawing the screen or writing to storage would delay everything else and risk dropped sensor samples.
+
+I chose FreeRTOS because it lets each responsibility run as its own task with its own priority, and the scheduler prevents a slow task from blocking a time-sensitive one. Tasks communicate through message queues using a client/server pattern, such as a GPS task serving position data to the tasks that consume it. A shared templated base class handles the FreeRTOS lifecycle of creating, running, and deleting a task, so each new task only has to supply its run loop. An initialization phase allocates memory and constructs objects before the run loop starts, so the device avoids dynamic allocation while it is running. This approach adds complexity and uses memory for each task's stack, and shared resources must be handled carefully. I judged those costs worthwhile for a system that must read sensors, update a display, and communicate wirelessly at the same time.
+
+\subsubsection{Interfaces and Dependency Injection for Unit Testing}
+
+For the C++ design, I advocated abstract interfaces with dependency injection over classes that call hardware and RTOS functions directly. Direct calls are quicker to write, but they tie the application logic to the hardware, so the only way to test it is to flash a board. That is slow and difficult to automate.
+
+With interfaces, a class receives its dependencies, such as a sensor or the wrapper around a FreeRTOS queue, through its constructor. In a test, those dependencies can be replaced with mocks, which allows GoogleTest unit tests to run on a development machine and in continuous integration without any hardware. Since RTOS-specific code is difficult to unit test, tasks are kept thin and the domain logic lives in separate classes behind interfaces. This design also matches the layered architecture required by the firmware maintainability requirement. The tradeoffs are additional classes and a small runtime cost from virtual function calls, which I accepted in exchange for code that can be tested early and changed safely.
+
+\subsubsection{Shared Docker Development Containers vs. Native Environments}
+
+I drove the decision to use shared Docker development containers rather than having each team member install the toolchain natively. A native setup gives developers flexibility, but different machines end up with different compiler, ESP-IDF, and build tool versions. That leads to problems where code builds for one person and fails for another, and it costs time every time a new person joins.
+
+With a shared container, everyone builds and tests with the same compiler, ESP-IDF version, CMake configuration, and GoogleTest setup, and a new team member can start working after pulling a single image. The same image can also be used by the continuous integration pipeline, so local and automated results match. The tradeoffs are the effort to set up the container and the extra configuration needed to flash and debug hardware from inside it. I accepted those costs because a consistent, reproducible environment benefits every member of a five-person team.
+
+\subsection{Design Decisions -- Andy Benson}
+
+\subsubsection{Mobile Application Backend}
+
+When developing the appropriate endpoints for the mobile application's
+backend, I first had to understand what cyclists expect from their
+application. These features include starting and ending a ride, viewing
+past activities, and accessing their user profile.
+
+I created endpoints for each of these functions and included the
+necessary data to support them. For example, the endpoint responsible
+for ending a ride requires information such as the user's total
+distance, average speed, and elevation gain.
+
+\subsubsection{GPS Data Parsing}
+
+To obtain the required GPS data, we needed to retrieve and process
+GPS sentences from the module. These sentences are presented as
+comma-separated values, with multiple sentence types defined by the
+NMEA specification.
+
+We selected the RMC and GGA sentence types to obtain the necessary
+latitude, longitude, and speed data. This essentially presented as a
+data parsing problem, simply requiring extraction and processing of
+relevant fields from each sentence for use by the bike computer.
 
 \subsection{Design Decision -- Eli Fisk}
 
@@ -382,6 +425,8 @@ To host the app's backend and PostgreSQL database, I selected a Raspberry Pi tha
 The Raspberry Pi costs only a few dollars per year in electricity, keeps the Strava secret on the server, and the tunnel provides secure HTTPS access without opening ports on my home network. The main risk is downtime if my home power or internet goes out, but rides are saved on the device and phone first, so an outage only delays uploads. I will track uptime and response time over several weeks, and the backend can be moved to the cloud later if needed.
 
 \subsection{Design Decision -- Mack Hansen}
+\subsection{NimBLE vs. Bluedroid}
+The design decision that I made was to utilize the NimBLE framework for the BLE communication with the heart rate strap. When deciding on the framework to go with, the two major competitors were NimBLE and Bluedroid. Both frameworks would work great with this project but it came down to the minute specs that made me go with NimBLE over Bluedroid. The first major deciding factor for NimBLE is that it uses much less memory and RAM, allowing us to have more space and processing for later additions to this project. Additionally, NimBLE is a relatively small framework because it only supports Bluetooth Low Energy (BLE) as compared to Bluedroid, which supports Bluetooth Classic and BLE. Overall, NimBLE was chosen because it did not add bloat to our project and allowed for more room for display, GPS and logging.  
 
 
 \section{Deliverables}
@@ -405,59 +450,70 @@ At the conclusion of the two-semester project, the team plans to deliver a funct
 
 \section{Project Management}
 
+With all of the required materials already obtained, our team has a 
+good understanding of our project timeline. Our planned milestones 
+and their estimated completion dates are outlined below.
+
 \begin{itemize}
-    \item Provide a brief introduction to the proposed project timeline.
-    \item Include a table of project-specific milestones and course deadlines.
-    \item Identify responsible team members and expected completion dates.
-    \item Potential milestones:
-    \begin{itemize}
-        \item Hardware selection and initial prototyping.
-        \item Docker development environment and CI setup.
-        \item GPS driver and data processing.
-        \item Speed and distance display.
-        \item BLE heart rate integration.
-        \item GPX/TCX ride data logging.
-        \item Custom BLE service development.
-        \item Mobile application ride synchronization.
-        \item Strava authentication and upload, if included.
-        \item Battery and charging circuitry.
-        \item Enclosure design and manufacturing.
-        \item System integration and testing.
-        \item Final documentation and demonstration.
-    \end{itemize}
-    \item Update the timeline as the project progresses.
+    \item Hardware selection and initial prototyping -- \textbf{Completed}
+    \item Docker development environment and CI setup -- \textbf{Completed}
+    \item GPS driver and data processing -- \textbf{Completed}
+    \item BLE heart rate integration -- \textbf{Completed}
+    \item Speed and distance display -- Near completion, mid-January
+    \item GPX/TCX ride data logging -- Mid-January
+    \item Custom BLE service development -- Early February
+
+    \item \textbf{First Presentation -- February 10, 2027}
+
+    \item Mobile application ride synchronization -- Mid-February
+    \item Strava authentication and upload, if included -- Mid-February
+
+    \item \textbf{Second Presentation -- March 3, 2027}
+
+    \item Battery and charging circuitry -- Mid-March
+    \item Enclosure design and manufacturing -- Late March
+
+    \item \textbf{Third Presentation (Pre-release) -- March 31, 2027}
+
+    \item System integration and testing -- Mid-April
+    \item Final documentation and demonstration -- Late April
+
+    \item \textbf{Product Release Presentation -- April 28, 2027}
 \end{itemize}
+
+We plan to complete all tasks up to and including the custom BLE 
+service by our first presentation on February 10, 2027. We have 
+established a solid foundation by compartmentalizing our code, which 
+will simplify the implementation of both upcoming and future tasks. 
+Additionally, the list above outlines all of our project milestones 
+and their estimated completion dates. By adhering to this timeline, 
+our team should be able to work efficiently and maintain a steady 
+pace throughout the spring semester.
+ 
+
 
 
 \section{Budget}
 
-The project budget consists primarily of hardware components, prototyping materials, and engineering time. Since the project is student self-directed and has no external sponsor, the team aims to minimize expenses while meeting the project requirements.
+The project budget consists primarily of hardware components, prototyping materials, and engineering time. Since the project is student directed and has no external sponsor, our team aims to minimize expenses while meeting the project requirements.
 
-Most of the software tools used in this project, including Docker, CMake, GoogleTest, GitHub Actions, React Native, and Doxygen, are available at no cost for the intended use. This allows the majority of the budget to be allocated toward hardware development.
+Most of the software tools used in this project, including Docker, CMake, GoogleTest, GitHub Actions, React Native, and Doxygen, are available at no cost for our use. This allows the majority of the budget to be allocated toward hardware development. Table~\ref{tab:hardware_cost} displays the estimated cost of building one device. This cost does not include items that the user will need to provide themselves, like a heartrate monitor.
 
-Table \ref{tab:budget} outlines the estimated hardware expenses for the project.
-
-\begin{table}[H]
+   \begin{table}[H]
     \centering
-    \caption{Estimated Project Expenses}
-    \label{tab:budget}
-    \begin{tabularx}{\textwidth}{Xrrr}
-        \toprule
-        Component & Quantity & Unit Cost & Total Cost \\
-        \midrule
-        ESP32 WROOM-32 & 1 & \$10.00 & \$10.00 \\
-        NEO-6M GPS Module & 1 & \$15.00 & \$15.00 \\
-        Display & 1 & \$25.00 & \$25.00 \\
-        SD Card and Module & 1 & \$10.00 & \$10.00 \\
-        Heart Rate Monitor & 1 & \$40.00 & \$40.00 \\
-        Rechargeable LiPo Battery & 1 & \$15.00 & \$15.00 \\
-        USB-C Charging Circuit & 1 & \$10.00 & \$10.00 \\
-        Enclosure and Handlebar Mount & 1 & \$20.00 & \$20.00 \\
-        Miscellaneous Components & -- & -- & \$15.00 \\
-        \midrule
-        \textbf{Total} & & & \textbf{\$160.00} \\
-        \bottomrule
-    \end{tabularx}
+    \begin{tabular}{|l|r|}
+        \hline
+        \textbf{Item} & \textbf{Price (USD)} \\ \hline
+        Display & \$25.00 \\ \hline
+        NEO-6M GPS Module & \$10.00 \\ \hline
+        ESP32 & \$5.00 \\ \hline
+        Buttons & \$2.00 \\ \hline
+        3D Printed Case & \$2.00 \\ \hline
+        Misc. Wires / Soldering & \$2.00 \\ \hline
+        \textbf{Total} & \textbf{\$46.00} \\ \hline
+    \end{tabular}
+    \caption{Hardware Cost Breakdown}
+    \label{tab:hardware_cost}
 \end{table}
 
 Engineering time is another major part of the project budget. The team will dedicate time to hardware development, firmware implementation, mobile application development, testing, and documentation. Table \ref{tab:hours} provides an estimate of the total human-hours required for each major project milestone.
@@ -470,10 +526,10 @@ Engineering time is another major part of the project budget. The team will dedi
         \toprule
         Project Milestone & Estimated Hours & Actual Hours \\
         \midrule
-        Hardware Research and Selection & 20 & -- \\
-        Development Environment and CI Setup & 25 & -- \\
-        GPS Tracking and Display & 40 & -- \\
-        Heart Rate Monitoring and Ride Logging & 35 & -- \\
+        Hardware Research and Selection & 20 & 20 \\
+        Development Environment and CI Setup & 25 & 25 \\
+        GPS Tracking and Display & 40 & 35 \\
+        Heart Rate Monitoring and Ride Logging & 35 & 35 \\
         BLE Communication & 40 & -- \\
         Mobile Application Development & 50 & -- \\
         Strava Integration & 20 & -- \\
