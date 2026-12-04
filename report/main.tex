@@ -1,10 +1,3 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
-
-\title{senior design report}
-\author{Peter Hansen}
-\date{December 2026}
-
 
 \documentclass[12pt,letterpaper]{article}
 
@@ -14,6 +7,12 @@
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit}
+\usepackage{longtable,array}
+
+% Cross-reference to a numbered requirement in Section 2
+\newcommand{\req}[1]{R\ref{req:#1}}
 
 \begin{document}
 
@@ -87,31 +86,32 @@ The project must also consider applicable engineering standards, including Bluet
 
 
 \section{Requirement Specification}
+\label{sec:requirements}
 
 The project requirements were developed based on the core functions of a bike computer and the team's goal of creating a customizable and maintainable embedded system. Requirements are prioritized based on their importance to the functionality, reliability, and usability of the final product.
 
 The following requirements are listed in order of priority:
 
 \begin{enumerate}
-    \item \textbf{GPS Tracking:} The device must accurately calculate and display speed and distance in real time using GPS data. This is the primary function of the bike computer.
+    \item\label{req:gps} \textbf{GPS Tracking:} The device must accurately calculate and display speed and distance in real time using GPS data. This is the primary function of the bike computer.
 
-    \item \textbf{Onboard Display:} The device must display ride statistics in a clear and readable format. The display should be visible in outdoor lighting conditions.
+    \item\label{req:display} \textbf{Onboard Display:} The device must display ride statistics in a clear and readable format. The display should be visible in outdoor lighting conditions.
 
-    \item \textbf{Heart Rate Monitoring:} The device must connect to a standard Bluetooth Low Energy (BLE) heart rate monitor and display live heart rate data alongside other ride statistics.
+    \item\label{req:hr} \textbf{Heart Rate Monitoring:} The device must connect to a standard Bluetooth Low Energy (BLE) heart rate monitor and display live heart rate data alongside other ride statistics.
 
-    \item \textbf{Ride Data Recording:} The device must record and store ride data in a standard file format, such as GPX or TCX. This allows ride data to be accessed and shared with other platforms.
+    \item\label{req:record} \textbf{Ride Data Recording:} The device must record and store ride data in a standard file format, such as GPX or TCX. This allows ride data to be accessed and shared with other platforms.
 
-    \item \textbf{Power Management:} The device must operate using a rechargeable battery, support USB-C charging, and include a manual power switch and automatic idle shutoff.
+    \item\label{req:power} \textbf{Power Management:} The device must operate using a rechargeable battery, support USB-C charging, and include a manual power switch and automatic idle shutoff.
 
-    \item \textbf{Mobile Application:} The companion application must support both iOS and Android and allow users to retrieve and review completed rides over BLE.
+    \item\label{req:app} \textbf{Mobile Application:} The companion application must support both iOS and Android and allow users to retrieve and review completed rides over BLE.
 
-    \item \textbf{Physical Design:} The device must be compact, lightweight, and securely mounted to bicycle handlebars. It should withstand normal outdoor riding conditions and vibrations.
+    \item\label{req:physical} \textbf{Physical Design:} The device must be compact, lightweight, and securely mounted to bicycle handlebars. It should withstand normal outdoor riding conditions and vibrations.
 
-    \item \textbf{Firmware Maintainability:} The firmware must use a layered architecture that separates hardware interfaces, device drivers, and business logic. This will make the system easier to test, maintain, and expand.
+    \item\label{req:firmware} \textbf{Firmware Maintainability:} The firmware must use a layered architecture that separates hardware interfaces, device drivers, and business logic. This will make the system easier to test, maintain, and expand.
 
-    \item \textbf{Development Infrastructure:} The project must include a shared development environment, automated testing, a consistent build system, continuous integration, and code documentation.
+    \item\label{req:devinfra} \textbf{Development Infrastructure:} The project must include a shared development environment, automated testing, a consistent build system, continuous integration, and code documentation.
 
-    \item \textbf{Strava Integration:} The companion application should allow users to upload completed rides to Strava. This feature will be implemented if time permits.
+    \item\label{req:strava} \textbf{Strava Integration:} The companion application should allow users to upload completed rides to Strava. This feature will be implemented if time permits.
 \end{enumerate}
 
 Quantitative targets will be established to measure how well the device meets these requirements. These targets will include GPS accuracy, display refresh rate, battery runtime, BLE connection range, and ride data transfer time. Each target will be selected based on expected cycling conditions and user needs.
@@ -128,45 +128,170 @@ The project will also consider the following engineering standards:
 
 These requirements will be reviewed and refined throughout the project based on prototype testing, team discussions, and user feedback.
 
-
 \section{Technical Approach}
 
-\begin{itemize}
-    \item Provide an overview of the project design space without prematurely selecting specific solutions.
-    \item Include a functional decomposition block diagram showing how the different parts of the system interact.
-    \item Describe the individual functional units:
-    \begin{itemize}
-        \item GPS data acquisition and processing.
-        \item Heart rate data acquisition.
-        \item Ride tracking and data logging.
-        \item Onboard display and user interaction.
-        \item Wireless communication.
-        \item Companion mobile application.
-        \item Third-party activity upload.
-        \item Power delivery and management.
-        \item Physical enclosure and handlebar mounting.
-        \item Development and testing infrastructure.
-    \end{itemize}
-    \item Identify the major design decisions that need to be made:
-    \begin{itemize}
-        \item Microcontroller selection.
-        \item GPS module selection.
-        \item Display selection.
-        \item Firmware architecture.
-        \item Task scheduling.
-        \item Wireless communication protocol.
-        \item Ride data storage and file formats.
-        \item Mobile application framework.
-        \item Battery and charging circuitry.
-        \item Enclosure design.
-        \item Development and testing infrastructure.
-    \end{itemize}
-    \item Identify which requirements are affected by each design decision.
-    \item Discuss the decisions that need to be made rather than the selected solutions.
-\end{itemize}
+\subsection{Design Space Overview}
+
+A cycling computer is a small, battery-powered embedded system that must sense the rider's position and physiology, record that data reliably for the length of a ride, show the rider useful information at a glance, and hand the finished ride off to the services where cyclists keep their training history. These goals pull against one another. Longer battery life argues for a smaller, dimmer display and less radio activity; better positioning accuracy and faster screen updates both cost power; a rugged, weather-sealed enclosure complicates antenna placement, button access, and charging. The design space is therefore best understood as a set of coupled trade-offs among accuracy, power, size, cost, durability, and usability rather than as a set of independent component choices.
+
+At this stage we describe the functional units the system needs and the decisions that must be made for each, along with the requirements those decisions affect. We deliberately do not commit to specific parts or technologies here; each decision is evaluated against alternatives and resolved in Section~\ref{sec:design-concepts}.
+
+\subsection{Functional Decomposition}
+
+Figure~\ref{fig:functional-decomposition} shows the major functional units and how data and power move between them. Sensor data flows from the acquisition units into the ride tracking and logging core, which drives the onboard display and exchanges data with the companion mobile application over a wireless link. The mobile application forwards completed rides to third-party activity services. Power delivery supports every on-device unit, and the enclosure and development infrastructure span the whole system.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, align=center, minimum width=30mm, minimum height=11mm, font=\small},
+  core/.style={blk, fill=gray!15, minimum height=30mm},
+  ext/.style={blk, fill=gray!5},
+  data/.style={-{Latex[length=2.2mm]}, thick},
+  bidir/.style={{Latex[length=2.2mm]}-{Latex[length=2.2mm]}, thick},
+  pwr/.style={-{Latex[length=2.2mm]}, dashed}
+]
+% On-device blocks
+\node[blk]  (gps)  at (0, 1.6)  {GPS Data Acquisition\\and Processing};
+\node[blk]  (hr)   at (0, -1.6) {Heart Rate\\Data Acquisition};
+\node[core] (core) at (5.6, 0)  {Ride Tracking\\and Data Logging\\[1mm]\footnotesize (firmware core,\\ nonvolatile storage)};
+\node[blk]  (disp) at (11.4, 1.6)  {Onboard Display\\and User Interaction};
+\node[blk]  (wl)   at (11.4, -1.6) {Wireless\\Communication};
+\node[blk]  (pwr)  at (5.6, -4.4) {Power Delivery\\and Management};
+
+% Off-device blocks
+\node[ext] (app) at (17.6, -1.6) {Companion\\Mobile Application};
+\node[ext] (up)  at (17.6, 1.6)  {Third-Party\\Activity Upload};
+
+% Data flow
+\draw[data]  (gps) -- node[above, font=\scriptsize]{position, speed} (core.west |- gps);
+\draw[data]  (hr)  -- node[below, font=\scriptsize]{heart rate} (core.west |- hr);
+\draw[bidir] (core.east |- disp) -- node[above, font=\scriptsize]{metrics / input} (disp);
+\draw[bidir] (core.east |- wl)   -- node[below, font=\scriptsize]{rides / config} (wl);
+\draw[bidir] (wl) -- node[below, font=\scriptsize]{wireless link} (app);
+\draw[data]  (app) -- node[right, font=\scriptsize]{ride files} (up);
+
+% Power distribution
+\draw[pwr] (pwr.north) -- (core.south);
+\draw[pwr] (pwr.west) -| (hr.south);
+\draw[pwr] (pwr.east) -| (wl.south);
+
+% Enclosure boundary
+\node[draw, dashed, rounded corners=4pt, inner sep=5mm,
+      fit=(gps)(hr)(core)(disp)(wl)(pwr),
+      label={[font=\footnotesize, anchor=south west]north west:Physical enclosure and handlebar mount}] (encl) {};
+
+% Development and testing infrastructure
+\path ([yshift=-10mm]encl.south west) coordinate (da) ([yshift=-10mm]encl.south east) coordinate (db);
+\node[draw, densely dotted, rounded corners=2pt, minimum height=9mm, inner sep=0pt, align=center, font=\small,
+      fit=(da)(db)] (dev) {Development and Testing Infrastructure\\[-0.5mm]\footnotesize (build and flash tooling, host-side unit tests, simulated sensor data, continuous integration)};
+\end{tikzpicture}}
+\caption{Functional decomposition of the bike computer. Solid arrows show data flow, dashed arrows show power distribution, and the dashed boundary marks the physical device.}
+\label{fig:functional-decomposition}
+\end{figure}
+
+\subsection{Functional Units}
+
+\begin{description}
+  \item[GPS data acquisition and processing.] Obtains position, speed, altitude, and time from satellite signals and converts them into the quantities a rider cares about: current speed, distance traveled, elevation gain, and a track of the route. It must report fix quality, tolerate temporary signal loss (tunnels, tree cover), and supply a trustworthy time reference to the rest of the system.
+
+  \item[Heart rate data acquisition.] Receives the rider's heart rate from a sensor worn on the body, either through a wireless link to an external strap or through a sensor integrated into the device. It must handle pairing, sampling, and dropouts, and present a validated value to the logging and display units.
+
+  \item[Ride tracking and data logging.] Manages the life cycle of a ride (idle, recording, paused, finished), computes running statistics such as elapsed time, moving time, distance, and average and maximum values, and writes time-stamped samples to nonvolatile storage. It must preserve as much of a ride as possible if the battery dies or power is interrupted mid-ride.
+
+  \item[Onboard display and user interaction.] Presents live metrics and ride controls to a rider who is moving, often in direct sunlight, wearing gloves, and glancing for only a moment. It covers the display hardware, the screen layouts, and the input method used to start, pause, and end rides and to move between screens.
+
+  \item[Wireless communication.] Provides the links between the device and the outside world: connections to body-worn sensors, and the transfer of ride files, settings, and status to and from the companion application. It must balance throughput, range, compatibility, and power consumption.
+
+  \item[Companion mobile application.] Runs on the rider's phone to pair with the device, retrieve completed rides, display ride history and summaries, change device settings, and serve as the gateway to online services. It is supported by backend services and a database that store and process ride history. It must work across the phone platforms the riders actually use.
+
+  \item[Third-party activity upload.] Converts completed rides into a format accepted by popular activity platforms, authenticates the rider with those services, and uploads the data with sensible handling of failures, retries, and privacy.
+
+  \item[Power delivery and management.] Stores energy, charges the battery safely, regulates it to the voltages each unit needs, and manages power modes so that a full ride, and ideally several, can be completed between charges. It also reports remaining charge to the rider and protects the battery and electronics from fault conditions.
+
+  \item[Physical enclosure and handlebar mounting.] Protects the electronics from rain, dust, vibration, and impact, holds the display at a readable angle, keeps the buttons and charging connector accessible, leaves the antennas with a clear view, and attaches securely to a range of handlebars or stems.
+
+  \item[Development and testing infrastructure.] Gives the team a repeatable way to build, flash, debug, and verify the system: shared repositories and automated builds, a way to exercise logic without hardware (for example, unit tests with mocked sensors and recorded GPS tracks), bench test setups, and structured field testing on real rides.
+\end{description}
+
+\subsection{Major Design Decisions}
+
+Table~\ref{tab:decisions} lists the major decisions the team must make, the main tension within each, and the requirements from Section~\ref{sec:requirements} that each one affects. Each decision is evaluated against alternatives and resolved in Section~\ref{sec:design-concepts}.
+
+{\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.23\linewidth}
+                  >{\raggedright\arraybackslash}p{0.52\linewidth}
+                  >{\raggedright\arraybackslash}p{0.17\linewidth}}
+\caption{Major design decisions, the main trade-off in each, and the requirements they affect.}
+\label{tab:decisions}\\
+\toprule
+\textbf{Decision} & \textbf{Main trade-off} & \textbf{Requirements}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Decision} & \textbf{Main trade-off} & \textbf{Requirements}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+Microcontroller selection &
+Processing power, memory, and built-in wireless versus power draw, cost, and development tool support. &
+\req{display}, \req{hr}, \req{power}, \req{firmware}, \req{devinfra}\\
+
+GPS module selection &
+Accuracy, update rate, and time to first fix versus power draw, size, and cost. &
+\req{gps}, \req{power}, \req{physical}\\
+
+Display and input method &
+Sunlight readability, refresh rate, and ease of use with gloves or in rain (buttons versus touch) versus power draw and cost. &
+\req{display}, \req{power}, \req{physical}\\
+
+Firmware architecture &
+Layering and testability versus memory footprint and development time. &
+\req{record}, \req{firmware}, \req{devinfra}\\
+
+Task scheduling &
+Responsiveness and no lost samples versus implementation complexity and power consumption. &
+\req{gps}, \req{display}, \req{hr}, \req{record}, \req{power}\\
+
+Wireless communication protocol &
+Compatibility with standard sensors and phones and low power versus the throughput needed to transfer ride files. &
+\req{hr}, \req{power}, \req{app}\\
+
+Ride data storage and file formats &
+Capacity, power-loss safety, and compatibility with standard activity formats versus power draw and implementation effort. &
+\req{record}, \req{power}, \req{app}, \req{strava}\\
+
+Mobile application framework &
+Coverage of iOS and Android and wireless library maturity versus development effort. &
+\req{app}, \req{strava}\\
+
+Mobile backend architecture and database &
+Maintainability, testability, and data integrity versus initial setup effort and scalability. &
+\req{app}, \req{devinfra}, \req{strava}\\
+
+Battery and charging circuitry &
+Runtime and safety versus size, weight, and cost. &
+\req{power}, \req{physical}\\
+
+Enclosure design &
+Durability, sealing, and mounting security versus size, display visibility, antenna clearance, and manufacturability. &
+\req{gps}, \req{display}, \req{physical}\\
+
+Development and testing infrastructure &
+Repeatable builds and automated testing versus setup and maintenance time. &
+\req{firmware}, \req{devinfra}\\
+\end{longtable}
+}
+
+These decisions are interdependent. The microcontroller determines which display interfaces, wireless radios, and low-power modes are available, which in turn constrain the firmware architecture and task scheduling. The display and radio choices dominate the power budget and therefore the battery and enclosure size, while the storage format determines how easily rides can be uploaded to third-party services. For this reason, each decision in Section~\ref{sec:design-concepts} is judged against the full set of requirements rather than in isolation.
 
 
 \section{Design Concepts, Evaluation \& Selection}
+\label{sec:design-concepts}
 
 \begin{itemize}
     \item Provide sketches of the onboard display and companion mobile application.
@@ -226,9 +351,51 @@ For the application's database, I selected PostgreSQL over alternatives such as 
 
 PostgreSQL was selected because it supports structured data, relationships between users and recorded rides, and reliable data management. It also provides scalability if the application expands to support more users and features. Although PostgreSQL requires more initial setup than SQLite, its reliability, data integrity, and maintainability make it a suitable choice for the project.
 
-\subsection{Design Decision -- Paul Blair}
+\subsection{Design Decisions -- Paul Blair}
 
-\subsection{Design Decision -- Andy Benson}
+\subsubsection{FreeRTOS Tasks vs. a Bare-Metal Super Loop}
+
+I proposed structuring the firmware around FreeRTOS tasks instead of a single bare-metal loop that polls each sensor in turn. A super loop is simple and has very little overhead, but GPS parsing, display updates, BLE communication, and ride logging all run on different timing. A slow operation such as redrawing the screen or writing to storage would delay everything else and risk dropped sensor samples.
+
+I chose FreeRTOS because it lets each responsibility run as its own task with its own priority, and the scheduler prevents a slow task from blocking a time-sensitive one. Tasks communicate through message queues using a client/server pattern, such as a GPS task serving position data to the tasks that consume it. A shared templated base class handles the FreeRTOS lifecycle of creating, running, and deleting a task, so each new task only has to supply its run loop. An initialization phase allocates memory and constructs objects before the run loop starts, so the device avoids dynamic allocation while it is running. This approach adds complexity and uses memory for each task's stack, and shared resources must be handled carefully. I judged those costs worthwhile for a system that must read sensors, update a display, and communicate wirelessly at the same time.
+
+\subsubsection{Interfaces and Dependency Injection for Unit Testing}
+
+For the C++ design, I advocated abstract interfaces with dependency injection over classes that call hardware and RTOS functions directly. Direct calls are quicker to write, but they tie the application logic to the hardware, so the only way to test it is to flash a board. That is slow and difficult to automate.
+
+With interfaces, a class receives its dependencies, such as a sensor or the wrapper around a FreeRTOS queue, through its constructor. In a test, those dependencies can be replaced with mocks, which allows GoogleTest unit tests to run on a development machine and in continuous integration without any hardware. Since RTOS-specific code is difficult to unit test, tasks are kept thin and the domain logic lives in separate classes behind interfaces. This design also matches the layered architecture required by the firmware maintainability requirement. The tradeoffs are additional classes and a small runtime cost from virtual function calls, which I accepted in exchange for code that can be tested early and changed safely.
+
+\subsubsection{Shared Docker Development Containers vs. Native Environments}
+
+I drove the decision to use shared Docker development containers rather than having each team member install the toolchain natively. A native setup gives developers flexibility, but different machines end up with different compiler, ESP-IDF, and build tool versions. That leads to problems where code builds for one person and fails for another, and it costs time every time a new person joins.
+
+With a shared container, everyone builds and tests with the same compiler, ESP-IDF version, CMake configuration, and GoogleTest setup, and a new team member can start working after pulling a single image. The same image can also be used by the continuous integration pipeline, so local and automated results match. The tradeoffs are the effort to set up the container and the extra configuration needed to flash and debug hardware from inside it. I accepted those costs because a consistent, reproducible environment benefits every member of a five-person team.
+
+\subsection{Design Decisions -- Andy Benson}
+
+\subsubsection{Mobile Application Backend}
+
+When developing the appropriate endpoints for the mobile application's
+backend, I first had to understand what cyclists expect from their
+application. These features include starting and ending a ride, viewing
+past activities, and accessing their user profile.
+
+I created endpoints for each of these functions and included the
+necessary data to support them. For example, the endpoint responsible
+for ending a ride requires information such as the user's total
+distance, average speed, and elevation gain.
+
+\subsubsection{GPS Data Parsing}
+
+To obtain the required GPS data, we needed to retrieve and process
+GPS sentences from the module. These sentences are presented as
+comma-separated values, with multiple sentence types defined by the
+NMEA specification.
+
+We selected the RMC and GGA sentence types to obtain the necessary
+latitude, longitude, and speed data. This essentially presented as a
+data parsing problem, simply requiring extraction and processing of
+relevant fields from each sentence for use by the bike computer.
 
 \subsection{Design Decision -- Eli Fisk}
 
@@ -256,59 +423,70 @@ At the conclusion of the two-semester project, the team plans to deliver a funct
 
 \section{Project Management}
 
+With all of the required materials already obtained, our team has a 
+good understanding of our project timeline. Our planned milestones 
+and their estimated completion dates are outlined below.
+
 \begin{itemize}
-    \item Provide a brief introduction to the proposed project timeline.
-    \item Include a table of project-specific milestones and course deadlines.
-    \item Identify responsible team members and expected completion dates.
-    \item Potential milestones:
-    \begin{itemize}
-        \item Hardware selection and initial prototyping.
-        \item Docker development environment and CI setup.
-        \item GPS driver and data processing.
-        \item Speed and distance display.
-        \item BLE heart rate integration.
-        \item GPX/TCX ride data logging.
-        \item Custom BLE service development.
-        \item Mobile application ride synchronization.
-        \item Strava authentication and upload, if included.
-        \item Battery and charging circuitry.
-        \item Enclosure design and manufacturing.
-        \item System integration and testing.
-        \item Final documentation and demonstration.
-    \end{itemize}
-    \item Update the timeline as the project progresses.
+    \item Hardware selection and initial prototyping -- \textbf{Completed}
+    \item Docker development environment and CI setup -- \textbf{Completed}
+    \item GPS driver and data processing -- \textbf{Completed}
+    \item BLE heart rate integration -- \textbf{Completed}
+    \item Speed and distance display -- Near completion, mid-January
+    \item GPX/TCX ride data logging -- Mid-January
+    \item Custom BLE service development -- Early February
+
+    \item \textbf{First Presentation -- February 10, 2027}
+
+    \item Mobile application ride synchronization -- Mid-February
+    \item Strava authentication and upload, if included -- Mid-February
+
+    \item \textbf{Second Presentation -- March 3, 2027}
+
+    \item Battery and charging circuitry -- Mid-March
+    \item Enclosure design and manufacturing -- Late March
+
+    \item \textbf{Third Presentation (Pre-release) -- March 31, 2027}
+
+    \item System integration and testing -- Mid-April
+    \item Final documentation and demonstration -- Late April
+
+    \item \textbf{Product Release Presentation -- April 28, 2027}
 \end{itemize}
+
+We plan to complete all tasks up to and including the custom BLE 
+service by our first presentation on February 10, 2027. We have 
+established a solid foundation by compartmentalizing our code, which 
+will simplify the implementation of both upcoming and future tasks. 
+Additionally, the list above outlines all of our project milestones 
+and their estimated completion dates. By adhering to this timeline, 
+our team should be able to work efficiently and maintain a steady 
+pace throughout the spring semester.
+ 
+
 
 
 \section{Budget}
 
-The project budget consists primarily of hardware components, prototyping materials, and engineering time. Since the project is student self-directed and has no external sponsor, the team aims to minimize expenses while meeting the project requirements.
+The project budget consists primarily of hardware components, prototyping materials, and engineering time. Since the project is student directed and has no external sponsor, our team aims to minimize expenses while meeting the project requirements.
 
-Most of the software tools used in this project, including Docker, CMake, GoogleTest, GitHub Actions, React Native, and Doxygen, are available at no cost for the intended use. This allows the majority of the budget to be allocated toward hardware development.
+Most of the software tools used in this project, including Docker, CMake, GoogleTest, GitHub Actions, React Native, and Doxygen, are available at no cost for our use. This allows the majority of the budget to be allocated toward hardware development. Table~\ref{tab:hardware_cost} displays the estimated cost of building one device. This cost does not include items that the user will need to provide themselves, like a heartrate monitor.
 
-Table \ref{tab:budget} outlines the estimated hardware expenses for the project.
-
-\begin{table}[H]
+   \begin{table}[H]
     \centering
-    \caption{Estimated Project Expenses}
-    \label{tab:budget}
-    \begin{tabularx}{\textwidth}{Xrrr}
-        \toprule
-        Component & Quantity & Unit Cost & Total Cost \\
-        \midrule
-        ESP32 WROOM-32 & 1 & \$10.00 & \$10.00 \\
-        NEO-6M GPS Module & 1 & \$15.00 & \$15.00 \\
-        Display & 1 & \$25.00 & \$25.00 \\
-        SD Card and Module & 1 & \$10.00 & \$10.00 \\
-        Heart Rate Monitor & 1 & \$40.00 & \$40.00 \\
-        Rechargeable LiPo Battery & 1 & \$15.00 & \$15.00 \\
-        USB-C Charging Circuit & 1 & \$10.00 & \$10.00 \\
-        Enclosure and Handlebar Mount & 1 & \$20.00 & \$20.00 \\
-        Miscellaneous Components & -- & -- & \$15.00 \\
-        \midrule
-        \textbf{Total} & & & \textbf{\$160.00} \\
-        \bottomrule
-    \end{tabularx}
+    \begin{tabular}{|l|r|}
+        \hline
+        \textbf{Item} & \textbf{Price (USD)} \\ \hline
+        Display & \$25.00 \\ \hline
+        NEO-6M GPS Module & \$10.00 \\ \hline
+        ESP32 & \$5.00 \\ \hline
+        Buttons & \$2.00 \\ \hline
+        3D Printed Case & \$2.00 \\ \hline
+        Misc. Wires / Soldering & \$2.00 \\ \hline
+        \textbf{Total} & \textbf{\$46.00} \\ \hline
+    \end{tabular}
+    \caption{Hardware Cost Breakdown}
+    \label{tab:hardware_cost}
 \end{table}
 
 Engineering time is another major part of the project budget. The team will dedicate time to hardware development, firmware implementation, mobile application development, testing, and documentation. Table \ref{tab:hours} provides an estimate of the total human-hours required for each major project milestone.
@@ -321,10 +499,10 @@ Engineering time is another major part of the project budget. The team will dedi
         \toprule
         Project Milestone & Estimated Hours & Actual Hours \\
         \midrule
-        Hardware Research and Selection & 20 & -- \\
-        Development Environment and CI Setup & 25 & -- \\
-        GPS Tracking and Display & 40 & -- \\
-        Heart Rate Monitoring and Ride Logging & 35 & -- \\
+        Hardware Research and Selection & 20 & 20 \\
+        Development Environment and CI Setup & 25 & 25 \\
+        GPS Tracking and Display & 40 & 35 \\
+        Heart Rate Monitoring and Ride Logging & 35 & 35 \\
         BLE Communication & 40 & -- \\
         Mobile Application Development & 50 & -- \\
         Strava Integration & 20 & -- \\
