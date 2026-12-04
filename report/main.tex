@@ -6,6 +6,9 @@
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit}
+\usepackage{longtable,booktabs,array}
 
 \begin{document}
 
@@ -120,42 +123,162 @@ The project will also consider the following engineering standards:
 
 These requirements will be reviewed and refined throughout the project based on prototype testing, team discussions, and user feedback.
 
-
 \section{Technical Approach}
 
-\begin{itemize}
-    \item Provide an overview of the project design space without prematurely selecting specific solutions.
-    \item Include a functional decomposition block diagram showing how the different parts of the system interact.
-    \item Describe the individual functional units:
-    \begin{itemize}
-        \item GPS data acquisition and processing.
-        \item Heart rate data acquisition.
-        \item Ride tracking and data logging.
-        \item Onboard display and user interaction.
-        \item Wireless communication.
-        \item Companion mobile application.
-        \item Third-party activity upload.
-        \item Power delivery and management.
-        \item Physical enclosure and handlebar mounting.
-        \item Development and testing infrastructure.
-    \end{itemize}
-    \item Identify the major design decisions that need to be made:
-    \begin{itemize}
-        \item Microcontroller selection.
-        \item GPS module selection.
-        \item Display selection.
-        \item Firmware architecture.
-        \item Task scheduling.
-        \item Wireless communication protocol.
-        \item Ride data storage and file formats.
-        \item Mobile application framework.
-        \item Battery and charging circuitry.
-        \item Enclosure design.
-        \item Development and testing infrastructure.
-    \end{itemize}
-    \item Identify which requirements are affected by each design decision.
-    \item Discuss the decisions that need to be made rather than the selected solutions.
-\end{itemize}
+\subsection{Design Space Overview}
+
+A cycling computer is a small, battery-powered embedded system that must sense the rider's position and physiology, record that data reliably for the length of a ride, show the rider useful information at a glance, and hand the finished ride off to the services where cyclists keep their training history. These goals pull against one another. Longer battery life argues for a smaller, dimmer display and less radio activity; better positioning accuracy and faster screen updates both cost power; a rugged, weather-sealed enclosure complicates antenna placement, button access, and charging. The design space is therefore best understood as a set of coupled trade-offs among accuracy, power, size, cost, durability, and usability rather than as a set of independent component choices.
+
+At this stage we describe the functional units the system needs and the decisions that must be made for each, along with the requirements those decisions affect. We deliberately do not commit to specific parts or technologies here; each decision is evaluated against the requirements as the design matures.
+
+\subsection{Functional Decomposition}
+
+Figure~\ref{fig:functional-decomposition} shows the major functional units and how data and power move between them. Sensor data flows from the acquisition units into the ride tracking and logging core, which drives the onboard display and exchanges data with the companion mobile application over a wireless link. The mobile application forwards completed rides to third-party activity services. Power delivery supports every on-device unit, and the enclosure and development infrastructure span the whole system.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw, rounded corners=2pt, align=center, minimum width=30mm, minimum height=11mm, font=\small},
+  core/.style={blk, fill=gray!15, minimum height=30mm},
+  ext/.style={blk, fill=gray!5},
+  data/.style={-{Latex[length=2.2mm]}, thick},
+  bidir/.style={{Latex[length=2.2mm]}-{Latex[length=2.2mm]}, thick},
+  pwr/.style={-{Latex[length=2.2mm]}, dashed}
+]
+% On-device blocks
+\node[blk]  (gps)  at (0, 1.6)  {GPS Data Acquisition\\and Processing};
+\node[blk]  (hr)   at (0, -1.6) {Heart Rate\\Data Acquisition};
+\node[core] (core) at (5.6, 0)  {Ride Tracking\\and Data Logging\\[1mm]\footnotesize (firmware core,\\ nonvolatile storage)};
+\node[blk]  (disp) at (11.4, 1.6)  {Onboard Display\\and User Interaction};
+\node[blk]  (wl)   at (11.4, -1.6) {Wireless\\Communication};
+\node[blk]  (pwr)  at (5.6, -4.4) {Power Delivery\\and Management};
+
+% Off-device blocks
+\node[ext] (app) at (17.6, -1.6) {Companion\\Mobile Application};
+\node[ext] (up)  at (17.6, 1.6)  {Third-Party\\Activity Upload};
+
+% Data flow
+\draw[data]  (gps) -- node[above, font=\scriptsize]{position, speed} (core.west |- gps);
+\draw[data]  (hr)  -- node[below, font=\scriptsize]{heart rate} (core.west |- hr);
+\draw[bidir] (core.east |- disp) -- node[above, font=\scriptsize]{metrics / input} (disp);
+\draw[bidir] (core.east |- wl)   -- node[below, font=\scriptsize]{rides / config} (wl);
+\draw[bidir] (wl) -- node[below, font=\scriptsize]{wireless link} (app);
+\draw[data]  (app) -- node[right, font=\scriptsize]{ride files} (up);
+
+% Power distribution
+\draw[pwr] (pwr.north) -- (core.south);
+\draw[pwr] (pwr.west) -| (hr.south);
+\draw[pwr] (pwr.east) -| (wl.south);
+
+% Enclosure boundary
+\node[draw, dashed, rounded corners=4pt, inner sep=5mm,
+      fit=(gps)(hr)(core)(disp)(wl)(pwr),
+      label={[font=\footnotesize, anchor=south west]north west:Physical enclosure and handlebar mount}] (encl) {};
+
+% Development and testing infrastructure
+\path ([yshift=-10mm]encl.south west) coordinate (da) ([yshift=-10mm]encl.south east) coordinate (db);
+\node[draw, densely dotted, rounded corners=2pt, minimum height=9mm, inner sep=0pt, align=center, font=\small,
+      fit=(da)(db)] (dev) {Development and Testing Infrastructure\\[-0.5mm]\footnotesize (build and flash tooling, host-side unit tests, simulated sensor data, continuous integration)};
+\end{tikzpicture}}
+\caption{Functional decomposition of the bike computer. Solid arrows show data flow, dashed arrows show power distribution, and the dashed boundary marks the physical device.}
+\label{fig:functional-decomposition}
+\end{figure}
+
+\subsection{Functional Units}
+
+\begin{description}
+  \item[GPS data acquisition and processing.] Obtains position, speed, altitude, and time from satellite signals and converts them into the quantities a rider cares about: current speed, distance traveled, elevation gain, and a track of the route. It must report fix quality, tolerate temporary signal loss (tunnels, tree cover), and supply a trustworthy time reference to the rest of the system.
+
+  \item[Heart rate data acquisition.] Receives the rider's heart rate from a sensor worn on the body, either through a wireless link to an external strap or through a sensor integrated into the device. It must handle pairing, sampling, and dropouts, and present a validated value to the logging and display units.
+
+  \item[Ride tracking and data logging.] Manages the life cycle of a ride (idle, recording, paused, finished), computes running statistics such as elapsed time, moving time, distance, and average and maximum values, and writes time-stamped samples to nonvolatile storage. It must preserve as much of a ride as possible if the battery dies or power is interrupted mid-ride.
+
+  \item[Onboard display and user interaction.] Presents live metrics and ride controls to a rider who is moving, often in direct sunlight, wearing gloves, and glancing for only a moment. It covers the display hardware, the screen layouts, and the input method used to start, pause, and end rides and to move between screens.
+
+  \item[Wireless communication.] Provides the links between the device and the outside world: connections to body-worn sensors, and the transfer of ride files, settings, and status to and from the companion application. It must balance throughput, range, compatibility, and power consumption.
+
+  \item[Companion mobile application.] Runs on the rider's phone to pair with the device, retrieve completed rides, display ride history and summaries, change device settings, and serve as the gateway to online services. It must work across the phone platforms the riders actually use.
+
+  \item[Third-party activity upload.] Converts completed rides into a format accepted by popular activity platforms, authenticates the rider with those services, and uploads the data with sensible handling of failures, retries, and privacy.
+
+  \item[Power delivery and management.] Stores energy, charges the battery safely, regulates it to the voltages each unit needs, and manages power modes so that a full ride, and ideally several, can be completed between charges. It also reports remaining charge to the rider and protects the battery and electronics from fault conditions.
+
+  \item[Physical enclosure and handlebar mounting.] Protects the electronics from rain, dust, vibration, and impact, holds the display at a readable angle, keeps the buttons and charging connector accessible, leaves the antennas with a clear view, and attaches securely to a range of handlebars or stems.
+
+  \item[Development and testing infrastructure.] Gives the team a repeatable way to build, flash, debug, and verify the system: shared repositories and automated builds, a way to exercise logic without hardware (for example, unit tests with mocked sensors and recorded GPS tracks), bench test setups, and structured field testing on real rides.
+\end{description}
+
+\subsection{Major Design Decisions}
+
+Table~\ref{tab:decisions} lists the decisions that must be made, the range of options each one spans, and the requirements it affects. Requirements are referred to by name; they can be cross-referenced to the numbered requirements in the requirements table.
+
+{\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.17\linewidth}
+                  >{\raggedright\arraybackslash}p{0.50\linewidth}
+                  >{\raggedright\arraybackslash}p{0.27\linewidth}}
+\caption{Design decisions, the options each spans, and the requirements they affect.}
+\label{tab:decisions}\\
+\toprule
+\textbf{Decision} & \textbf{Design space and trade-offs} & \textbf{Requirements affected}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Decision} & \textbf{Design space and trade-offs} & \textbf{Requirements affected}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+Microcontroller selection &
+Processor architecture and family; integrated versus external wireless radio; memory and storage capacity; number and type of peripherals available; sleep and low-power modes; display-driving capability; availability of development tools and real-time operating system support; cost and supply; team familiarity. &
+Battery life, wireless connectivity, display performance, size, cost, development schedule.\\
+
+GPS module selection &
+Number of satellite systems supported; achievable accuracy; position update rate; time to first fix from cold and warm starts; power consumption; antenna type and placement (integrated, patch, external); interface to the controller; module versus discrete chipset; size and cost. &
+Positioning accuracy, battery life, startup time, size, cost.\\
+
+Display selection &
+Technology (reflective LCD, OLED, e-paper, color TFT); size and resolution; monochrome versus color; sunlight readability; refresh rate; backlighting; power draw; interface to the controller; touch versus physical buttons, including use with gloves or in rain. &
+Readability in sunlight, battery life, usability while riding, size, cost, weather resistance.\\
+
+Firmware architecture &
+Super-loop versus real-time operating system versus event-driven design; layering between hardware, drivers, domain logic, and user interface; use of interfaces to isolate hardware from logic for testing; memory allocation strategy (static versus dynamic); error handling and degraded operation when a sensor fails. &
+Reliability, testability and maintainability, responsiveness, memory footprint, development schedule.\\
+
+Task scheduling &
+Preemptive versus cooperative scheduling; task partitioning and priorities for sensor handling, logging, display refresh, and communication; periodic versus event-driven activation; inter-task communication (queues, events, shared state); handling of timing deadlines and shared resources. &
+Responsiveness, data integrity (no lost samples), battery life, reliability.\\
+
+Wireless communication protocol &
+Short-range low-power radio standards versus higher-throughput options; standard sensor profiles versus proprietary links; throughput needed for transferring ride files; pairing and security model; support on the target phone platforms; range and coexistence among multiple simultaneous connections. &
+Battery life, sensor and phone compatibility, ride sync time, security and privacy, size, cost.\\
+
+Ride data storage and file formats &
+Storage medium (internal flash, external flash, removable card); file system versus raw log; sampling rate; compact internal format versus a standard activity format (and the conversion between them); compression; protection against corruption on power loss; capacity required for long rides. &
+Data integrity, capacity, third-party upload compatibility, battery life, transfer time.\\
+
+Mobile application framework &
+Native development per platform versus cross-platform frameworks; maturity of wireless libraries and background operation support; build and distribution process; supported phone platforms and versions; team skills and ability to share code; maintenance effort. &
+Platform coverage, wireless connection reliability, development effort and schedule, maintainability.\\
+
+Battery and charging circuitry &
+Cell chemistry and form factor; capacity versus size and weight; charger and protection circuitry; charging connector and charge time; voltage regulation approach (efficiency versus noise); battery-level monitoring; behavior while charging during use; safety under temperature extremes. &
+Battery life, safety, size and weight, cost, charging time, weather sealing.\\
+
+Enclosure design &
+Material and fabrication method (3D printing, molding, machining); sealing approach and ingress protection level; handlebar and stem mount interface; button, connector, and display window placement; antenna clearance and RF effects of the material; thermal and UV exposure; manufacturability and cost. &
+Durability, water and dust resistance, mounting security, usability, wireless performance, size, cost.\\
+
+Development and testing infrastructure &
+Version control and branching practices; reproducible build environments; flashing and debugging tools; host-side unit testing with mocks versus hardware-in-the-loop testing; simulated or recorded GPS and heart rate data; logging and diagnostics; field-test procedures and issue tracking. &
+Reliability, maintainability, development schedule, team collaboration.\\
+\end{longtable}
+}
+
+These decisions are interdependent rather than independent. The microcontroller determines which display interfaces, wireless radios, and low-power modes are available, which in turn constrain the firmware architecture and task scheduling. The display and radio choices dominate the power budget and therefore the battery and enclosure size, while the storage format determines how easily rides can be uploaded to third-party services. Because of these couplings, the decisions will be resolved against the full set of requirements together, and the rationale for each will be recorded as the design proceeds.
 
 
 \section{Design Concepts, Evaluation \& Selection}
